@@ -1,0 +1,251 @@
+openapi: 3.0.3
+info:
+  title: Finance Collections API
+  description: API for managing financial collections
+  version: 1.0.0
+  contact:
+    name: Finance Team
+    email: finance@example.com
+
+servers:
+  - url: http://localhost:8080
+    description: Local development server
+
+paths:
+  /v1/collections:
+    get:
+      tags:
+        - Collections
+      operationId: getCollections
+      summary: Get all collections
+      description: Retrieve a list of all financial collections
+      responses:
+        '200':
+          description: List of collections retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Collection'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    
+    post:
+      tags:
+        - Collections
+      operationId: createCollection
+      summary: Create a new collection
+      description: Create a new financial collection
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateCollectionRequest'
+      responses:
+        '201':
+          description: Collection created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Collection'
+        '400':
+          description: Invalid request data
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /v1/collections/{collectionId}:
+    get:
+      tags:
+        - Collections
+      operationId: getCollectionById
+      summary: Get collection by ID
+      description: Retrieve a specific collection by its ID
+      parameters:
+        - name: collectionId
+          in: path
+          required: true
+          description: Collection ID
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Collection retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Collection'
+        '404':
+          description: Collection not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+    put:
+      tags:
+        - Collections
+      operationId: updateCollection
+      summary: Update collection
+      description: Update an existing collection
+      parameters:
+        - name: collectionId
+          in: path
+          required: true
+          description: Collection ID
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateCollectionRequest'
+      responses:
+        '200':
+          description: Collection updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Collection'
+        '404':
+          description: Collection not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+    delete:
+      tags:
+        - Collections
+      operationId: deleteCollection
+      summary: Delete collection
+      description: Delete a collection from the system
+      parameters:
+        - name: collectionId
+          in: path
+          required: true
+          description: Collection ID
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: Collection deleted successfully
+        '404':
+          description: Collection not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+components:
+  schemas:
+    Collection:
+      type: object
+      required:
+        - id
+        - name
+        - amount
+        - currency
+        - status
+        - createdAt
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Unique identifier for the collection
+        name:
+          type: string
+          description: Collection name or description
+          minLength: 1
+          maxLength: 100
+        amount:
+          type: number
+          format: double
+          description: Collection amount
+          minimum: 0
+        currency:
+          type: string
+          description: Currency code (ISO 4217)
+          pattern: '^[A-Z]{3}$'
+          example: 'USD'
+        status:
+          type: string
+          enum: [PENDING, IN_PROGRESS, COMPLETED, CANCELLED]
+          description: Current status of the collection
+        createdAt:
+          type: string
+          format: date-time
+          description: When the collection was created
+        updatedAt:
+          type: string
+          format: date-time
+          description: When the collection was last updated
+
+    CreateCollectionRequest:
+      type: object
+      required:
+        - name
+        - amount
+        - currency
+      properties:
+        name:
+          type: string
+          description: Collection name or description
+          minLength: 1
+          maxLength: 100
+        amount:
+          type: number
+          format: double
+          description: Collection amount
+          minimum: 0
+        currency:
+          type: string
+          description: Currency code (ISO 4217)
+          pattern: '^[A-Z]{3}$'
+          example: 'USD'
+
+    UpdateCollectionRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          description: Collection name or description
+          minLength: 1
+          maxLength: 100
+        amount:
+          type: number
+          format: double
+          description: Collection amount
+          minimum: 0
+        status:
+          type: string
+          enum: [PENDING, IN_PROGRESS, COMPLETED, CANCELLED]
+          description: Current status of the collection
+
+    ErrorResponse:
+      type: object
+      required:
+        - message
+        - timestamp
+      properties:
+        message:
+          type: string
+          description: Error message
+        timestamp:
+          type: string
+          format: date-time
+          description: When the error occurred
+        details:
+          type: string
+          description: Additional error details
