@@ -1,0 +1,20 @@
+spring:
+  flyway:
+    url: jdbc:sqlserver://localhost:1433;
+    user: sa
+    password: verYs3cret
+    locations: classpath:db/migration
+    baseline-on-migrate: true
+    create-schemas: true
+    default-schema: demo
+    schemas:
+      - demo
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: always
