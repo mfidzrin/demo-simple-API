@@ -81,13 +81,13 @@ public class RequestResponseLoggingFilter implements WebFilter, Ordered {
             String body = request.getCachedBody();
             String formattedBody = formatBody(body);
 
-            log.info("Incoming request: {} {} from {} - Headers: {} - Query: {} - Body: {}",
+            log.info("Incoming request: {} {} from {} - Headers: {} - Query: {} - Request Body: {}",
                     request.getMethod(),
                     request.getPath().value(),
                     getClientIp(request),
                     sanitizeHeaders(request.getHeaders().toSingleValueMap().toString()),
                     request.getQueryParams(),
-                    formattedBody
+                    raw("requestBody", formattedBody)
             );
         } finally {
             MDC.remove("operation");

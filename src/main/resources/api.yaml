@@ -179,6 +179,16 @@ components:
           description: Currency code (ISO 4217)
           pattern: '^[A-Z]{3}$'
           example: 'USD'
+        exchangeCurrency:
+          type: string
+          description: Exchange currency code (ISO 4217)
+          pattern: '^[A-Z]{3}$'
+          example: 'EUR'
+        exchangeAmount:
+          type: number
+          format: double
+          description: Exchange amount in the exchange currency
+          minimum: 0
         status:
           type: string
           enum: [PENDING, IN_PROGRESS, COMPLETED, CANCELLED]
@@ -214,6 +224,11 @@ components:
           description: Currency code (ISO 4217)
           pattern: '^[A-Z]{3}$'
           example: 'USD'
+        exchangeCurrency:
+          type: string
+          description: Exchange currency code (ISO 4217)
+          pattern: '^[A-Z]{3}$'
+          example: 'EUR'
 
     UpdateCollectionRequest:
       type: object
