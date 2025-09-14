@@ -32,16 +32,20 @@ public class ForexAdapter {
     }
 
     public Mono<BigDecimal> getExchangeRate(String baseCurrency, String targetCurrency) {
-        log.info("Fetching exchange rate from {} to {}", baseCurrency, targetCurrency);
+        log.info("Business: Requesting forex conversion rate {} -> {}", baseCurrency, targetCurrency);
         
         return getLatestRates(baseCurrency)
                 .map(response -> response.getRates().get(targetCurrency))
                 .doOnNext(rate -> {
                     if (rate != null) {
-                        log.info("Exchange rate {} to {}: {}", baseCurrency, targetCurrency, rate);
+                        log.info("Business: Applied exchange rate {} -> {} = {} (date: {})", 
+                                baseCurrency, targetCurrency, rate, java.time.LocalDate.now());
                     } else {
-                        log.warn("Exchange rate not found for {} to {}", baseCurrency, targetCurrency);
+                        log.error("Business: Currency conversion failed - rate unavailable for {} -> {}", 
+                                baseCurrency, targetCurrency);
                     }
-                });
+                })
+                .doOnError(error -> log.error("Business: Forex service unavailable for {} -> {}, impact: collection creation may fail", 
+                        baseCurrency, targetCurrency, error));
     }
 }

@@ -39,8 +39,12 @@ public class CollectionServiceImpl implements CollectionService {
 
     @Override
     public Mono<com.example.demo.model.Collection> createCollection(CreateCollectionRequest request) {
+        UUID collectionId = UUID.randomUUID();
+        log.info("Business: Creating new collection [{}] - Amount: {} {}, Name: '{}'", 
+                collectionId, request.getAmount(), request.getCurrency(), request.getName());
+        
         Collection entityBase = Collection.builder()
-                .id(UUID.randomUUID())
+                .id(collectionId)
                 .name(request.getName())
                 .amount(BigDecimal.valueOf(request.getAmount()))
                 .currency(request.getCurrency())
@@ -51,42 +55,71 @@ public class CollectionServiceImpl implements CollectionService {
                 .build();
 
         if (request.getExchangeCurrency() != null) {
+            log.info("Business: Collection [{}] requires currency conversion {} -> {}", 
+                    collectionId, request.getCurrency(), request.getExchangeCurrency());
+            
             return forexAdapter.getExchangeRate(request.getCurrency(), request.getExchangeCurrency())
                     .map(exchangeRate -> {
                         BigDecimal exchangeAmount = entityBase.getAmount().multiply(exchangeRate);
                         entityBase.setExchangeAmount(exchangeAmount);
                         entityBase.setExchangeCurrency(request.getExchangeCurrency());
+                        
+                        log.info("Business: Collection [{}] converted {} {} to {} {} (rate: {})", 
+                                collectionId, request.getAmount(), request.getCurrency(), 
+                                exchangeAmount, request.getExchangeCurrency(), exchangeRate);
                         return entityBase;
                     })
                     .flatMap(collectionRepository::save)
+                    .doOnSuccess(saved -> log.info("Business: Collection [{}] created with multi-currency support", collectionId))
                     .map(this::mapToModel);
         }
 
         return collectionRepository.save(entityBase)
+                .doOnSuccess(saved -> log.info("Business: Collection [{}] created successfully", collectionId))
                 .map(this::mapToModel);
     }
 
     @Override
     public Mono<com.example.demo.model.Collection> updateCollection(UUID collectionId, UpdateCollectionRequest request) {
+        log.info("Business: Updating collection [{}]", collectionId);
+        
         return collectionRepository.findById(collectionId)
                 .flatMap(existingCollection -> {
-
+                    StringBuilder changes = new StringBuilder();
+                    
                     if (request.getName() != null) {
+                        changes.append(String.format("name: '%s' -> '%s'; ", existingCollection.getName(), request.getName()));
                         existingCollection.setName(request.getName());
                     }
                     if (request.getAmount() != null) {
+                        changes.append(String.format("amount: %s -> %s; ", existingCollection.getAmount(), request.getAmount()));
                         existingCollection.setAmount(BigDecimal.valueOf(request.getAmount()));
                     }
-                    existingCollection.setStatus("UPDATED");
-
+                    if (request.getStatus() != null) {
+                        changes.append(String.format("status: %s -> %s; ", existingCollection.getStatus(), request.getStatus()));
+                        existingCollection.setStatus(request.getStatus().name());
+                    }
+                    
+                    if (!changes.isEmpty()) {
+                        log.info("Business: Collection [{}] changes: {}", collectionId, changes);
+                    }
+                    
+                    existingCollection.setUpdatedAt(LocalDateTime.now());
                     return collectionRepository.save(existingCollection);
                 })
+                .doOnSuccess(updated -> log.info("Business: Collection [{}] updated successfully", collectionId))
                 .map(this::mapToModel);
     }
 
     @Override
     public Mono<Void> deleteCollection(UUID collectionId) {
-        return collectionRepository.deleteById(collectionId);
+        log.warn("Business: Deleting collection [{}] - permanent data removal", collectionId);
+        
+        return collectionRepository.findById(collectionId)
+                .doOnNext(collection -> log.info("Business: Collection [{}] found for deletion - Amount: {} {}, Status: {}", 
+                        collectionId, collection.getAmount(), collection.getCurrency(), collection.getStatus()))
+                .then(collectionRepository.deleteById(collectionId))
+                .doOnSuccess(result -> log.info("Business: Collection [{}] permanently deleted", collectionId));
     }
 
     private com.example.demo.model.Collection mapToModel(Collection entity) {
