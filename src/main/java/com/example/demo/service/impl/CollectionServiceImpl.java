@@ -10,7 +10,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.reactive.TransactionalOperator;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
@@ -27,9 +27,9 @@ public class CollectionServiceImpl implements CollectionService {
 
     private final CollectionRepository collectionRepository;
     private final ForexAdapter forexAdapter;
+    private final TransactionalOperator transactionalOperator;
 
     @Override
-    @Transactional(readOnly = true)
     public Flux<com.example.demo.model.Collection> getAllCollections() {
         return collectionRepository.findAll()
                 .map(this::mapToModel);
@@ -42,7 +42,6 @@ public class CollectionServiceImpl implements CollectionService {
     }
 
     @Override
-    @Transactional
     public Mono<com.example.demo.model.Collection> createCollection(CreateCollectionRequest request) {
         UUID collectionId = UUID.randomUUID();
         log.info("Business: Creating new collection [{}] - Amount: {} {}, Name: '{}'", 
@@ -76,45 +75,40 @@ public class CollectionServiceImpl implements CollectionService {
                     })
                     .flatMap(collectionRepository::save)
                     .doOnSuccess(_ -> log.info("Business: Collection [{}] created with multi-currency support", collectionId))
-                    .map(this::mapToModel);
+                    .map(this::mapToModel)
+                    .as(transactionalOperator::transactional);
         }
 
         return collectionRepository.save(entityBase)
                 .doOnSuccess(_ -> log.info("Business: Collection [{}] created successfully", collectionId))
-                .map(this::mapToModel);
+                .map(this::mapToModel)
+                .as(transactionalOperator::transactional);
     }
 
     @Override
-    @Transactional
     public Mono<com.example.demo.model.Collection> updateCollection(UUID collectionId, UpdateCollectionRequest request) {
         log.info("Business: Updating collection [{}]", collectionId);
         
         return collectionRepository.findById(collectionId)
                 .flatMap(existingCollection -> {
                     StringBuilder changes = new StringBuilder();
-                    
-                    if (request.getName() != null) {
-                        changes.append(String.format("name: '%s' -> '%s'; ", existingCollection.getName(), request.getName()));
-                        existingCollection.setName(request.getName());
-                    }
+
                     if (request.getAmount() != null) {
                         changes.append(String.format("amount: %s -> %s; ", existingCollection.getAmount(), request.getAmount()));
                         existingCollection.setAmount(BigDecimal.valueOf(request.getAmount()));
                     }
-                    if (request.getStatus() != null) {
-                        changes.append(String.format("status: %s -> %s; ", existingCollection.getStatus(), request.getStatus()));
-                        existingCollection.setStatus(request.getStatus().name());
-                    }
-                    
+
                     if (!changes.isEmpty()) {
                         log.info("Business: Collection [{}] changes: {}", collectionId, changes);
                     }
-                    
+
+                    existingCollection.setStatus("UPDATED");
                     existingCollection.setUpdatedAt(LocalDateTime.now());
                     return collectionRepository.save(existingCollection);
                 })
                 .doOnSuccess(_ -> log.info("Business: Collection [{}] updated successfully", collectionId))
-                .map(this::mapToModel);
+                .map(this::mapToModel)
+                .as(transactionalOperator::transactional);
     }
 
     @Override
@@ -125,7 +119,8 @@ public class CollectionServiceImpl implements CollectionService {
                 .doOnNext(collection -> log.info("Business: Collection [{}] found for deletion - Amount: {} {}, Status: {}", 
                         collectionId, collection.getAmount(), collection.getCurrency(), collection.getStatus()))
                 .then(collectionRepository.deleteById(collectionId))
-                .doOnSuccess(result -> log.info("Business: Collection [{}] permanently deleted", collectionId));
+                .doOnSuccess(_ -> log.info("Business: Collection [{}] permanently deleted", collectionId))
+                .as(transactionalOperator::transactional);
     }
 
     private com.example.demo.model.Collection mapToModel(Collection entity) {
