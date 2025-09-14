@@ -39,7 +39,7 @@ public class CollectionServiceImpl implements CollectionService {
 
     @Override
     public Mono<com.example.demo.model.Collection> createCollection(CreateCollectionRequest request) {
-        Collection entity = Collection.builder()
+        Collection entityBase = Collection.builder()
                 .id(UUID.randomUUID())
                 .name(request.getName())
                 .amount(BigDecimal.valueOf(request.getAmount()))
@@ -51,11 +51,18 @@ public class CollectionServiceImpl implements CollectionService {
                 .build();
 
         if (request.getExchangeCurrency() != null) {
-            forexAdapter.getExchangeRate(request.getCurrency(), request.getExchangeCurrency());
-
+            return forexAdapter.getExchangeRate(request.getCurrency(), request.getExchangeCurrency())
+                    .map(exchangeRate -> {
+                        BigDecimal exchangeAmount = entityBase.getAmount().multiply(exchangeRate);
+                        entityBase.setExchangeAmount(exchangeAmount);
+                        entityBase.setExchangeCurrency(request.getExchangeCurrency());
+                        return entityBase;
+                    })
+                    .flatMap(collectionRepository::save)
+                    .map(this::mapToModel);
         }
 
-        return collectionRepository.save(entity)
+        return collectionRepository.save(entityBase)
                 .map(this::mapToModel);
     }
 
@@ -83,13 +90,26 @@ public class CollectionServiceImpl implements CollectionService {
     }
 
     private com.example.demo.model.Collection mapToModel(Collection entity) {
-        return new com.example.demo.model.Collection()
+        com.example.demo.model.Collection model = new com.example.demo.model.Collection()
                 .id(entity.getId())
                 .name(entity.getName())
                 .amount(entity.getAmount().doubleValue())
                 .currency(entity.getCurrency())
                 .status(com.example.demo.model.Collection.StatusEnum.fromValue(entity.getStatus()))
-                .createdAt(OffsetDateTime.from(entity.getCreatedAt()))
-                .updatedAt(OffsetDateTime.from(entity.getUpdatedAt()));
+                .createdAt(OffsetDateTime.from(entity.getCreatedAt()));
+        
+        if (entity.getUpdatedAt() != null) {
+            model.updatedAt(OffsetDateTime.from(entity.getUpdatedAt()));
+        }
+        
+        if (entity.getExchangeCurrency() != null) {
+            model.exchangeCurrency(entity.getExchangeCurrency());
+        }
+        
+        if (entity.getExchangeAmount() != null) {
+            model.exchangeAmount(entity.getExchangeAmount().doubleValue());
+        }
+        
+        return model;
     }
 }
