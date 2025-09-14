@@ -41,7 +41,9 @@ dependencies {
     implementation 'org.springdoc:springdoc-openapi-starter-webflux-ui:2.8.9'
     implementation 'jakarta.servlet:jakarta.servlet-api:6.0.0'
     implementation 'net.logstash.logback:logstash-logback-encoder:8.0'
+    implementation 'com.fasterxml.jackson.core:jackson-databind'
     compileOnly 'org.projectlombok:lombok'
+    annotationProcessor 'org.projectlombok:lombok' // <— add this
     developmentOnly 'org.springframework.boot:spring-boot-docker-compose'
     runtimeOnly 'com.microsoft.sqlserver:mssql-jdbc'
     runtimeOnly 'io.r2dbc:r2dbc-mssql:1.0.0.RELEASE'
