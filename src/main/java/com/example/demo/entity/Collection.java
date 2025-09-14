@@ -34,6 +34,12 @@ public class Collection {
     @Column("currency")
     private String currency;
 
+    @Column("exchange_amount")
+    private BigDecimal exchangeAmount;
+
+    @Column("exchange_currency")
+    private String exchangeCurrency;
+
     @Column("status")
     private String status;
 
