@@ -1,0 +1,16 @@
+spring:
+  application:
+    name: demo-collections-api
+  profiles:
+    active: dev
+
+# Logging configuration
+logging:
+  pattern:
+    console: "%d{HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n"
+  level:
+    root: INFO
+    com.example.demo: DEBUG
+    org.springframework.web: INFO
+    org.springframework.data: INFO
+    io.r2dbc: INFO
