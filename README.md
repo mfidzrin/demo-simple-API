@@ -68,7 +68,7 @@ Import the OpenAPI specification into Postman:
 # Run application
 ./gradlew bootRun
 
-# Run tests
+# Run tests (no tests implemented yet)
 ./gradlew test
 ```
 
