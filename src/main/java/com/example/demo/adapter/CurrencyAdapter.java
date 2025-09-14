@@ -54,7 +54,7 @@ public class CurrencyAdapter {
                 .filter(entry -> StringUtils.isNotBlank(entry.getKey()))
                 .map(entry -> {
                     boolean isSupported = entry.getKey().length() <= 3;
-                    return new CurrencyInfo().toBuilder().isSupported(isSupported).code(entry.getKey()).name(entry.getValue()).build();
+                    return new CurrencyInfo().toBuilder().isSupported(isSupported).code(entry.getKey().toUpperCase()).name(entry.getValue()).build();
                 })
                 .sorted((c1, c2) -> c1.getCode().compareToIgnoreCase(c2.getCode()))
                 .collect(Collectors.toList());
