@@ -21,6 +21,8 @@
                 <stackTrace>stack_trace</stackTrace>
             </fieldNames>
             <shortenedLoggerNameLength>36</shortenedLoggerNameLength>
+            <mdcKeyFieldName>traceId=trace_id</mdcKeyFieldName>
+            <mdcKeyFieldName>spanId=span_id</mdcKeyFieldName>
         </encoder>
     </appender>
 
@@ -42,6 +44,8 @@
                 <stackTrace>stack_trace</stackTrace>
             </fieldNames>
             <shortenedLoggerNameLength>36</shortenedLoggerNameLength>
+            <mdcKeyFieldName>traceId=trace_id</mdcKeyFieldName>
+            <mdcKeyFieldName>spanId=span_id</mdcKeyFieldName>
         </encoder>
         <rollingPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
             <fileNamePattern>logs/application.%d{yyyy-MM-dd}.%i.log</fileNamePattern>
@@ -74,6 +78,8 @@
                 <stackTrace>stack_trace</stackTrace>
             </fieldNames>
             <shortenedLoggerNameLength>36</shortenedLoggerNameLength>
+            <mdcKeyFieldName>traceId=trace_id</mdcKeyFieldName>
+            <mdcKeyFieldName>spanId=span_id</mdcKeyFieldName>
         </encoder>
         <rollingPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
             <fileNamePattern>logs/error.%d{yyyy-MM-dd}.%i.log</fileNamePattern>
