@@ -8,13 +8,16 @@ import com.example.demo.repository.CollectionRepository;
 import com.example.demo.service.CollectionService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.UUID;
 
 @Slf4j
@@ -26,6 +29,7 @@ public class CollectionServiceImpl implements CollectionService {
     private final ForexAdapter forexAdapter;
 
     @Override
+    @Transactional(readOnly = true)
     public Flux<com.example.demo.model.Collection> getAllCollections() {
         return collectionRepository.findAll()
                 .map(this::mapToModel);
@@ -38,6 +42,7 @@ public class CollectionServiceImpl implements CollectionService {
     }
 
     @Override
+    @Transactional
     public Mono<com.example.demo.model.Collection> createCollection(CreateCollectionRequest request) {
         UUID collectionId = UUID.randomUUID();
         log.info("Business: Creating new collection [{}] - Amount: {} {}, Name: '{}'", 
@@ -54,7 +59,7 @@ public class CollectionServiceImpl implements CollectionService {
                 .isDeleted(false)
                 .build();
 
-        if (request.getExchangeCurrency() != null) {
+        if (StringUtils.isNotBlank(request.getExchangeCurrency())) {
             log.info("Business: Collection [{}] requires currency conversion {} -> {}", 
                     collectionId, request.getCurrency(), request.getExchangeCurrency());
             
@@ -70,16 +75,17 @@ public class CollectionServiceImpl implements CollectionService {
                         return entityBase;
                     })
                     .flatMap(collectionRepository::save)
-                    .doOnSuccess(saved -> log.info("Business: Collection [{}] created with multi-currency support", collectionId))
+                    .doOnSuccess(_ -> log.info("Business: Collection [{}] created with multi-currency support", collectionId))
                     .map(this::mapToModel);
         }
 
         return collectionRepository.save(entityBase)
-                .doOnSuccess(saved -> log.info("Business: Collection [{}] created successfully", collectionId))
+                .doOnSuccess(_ -> log.info("Business: Collection [{}] created successfully", collectionId))
                 .map(this::mapToModel);
     }
 
     @Override
+    @Transactional
     public Mono<com.example.demo.model.Collection> updateCollection(UUID collectionId, UpdateCollectionRequest request) {
         log.info("Business: Updating collection [{}]", collectionId);
         
@@ -107,7 +113,7 @@ public class CollectionServiceImpl implements CollectionService {
                     existingCollection.setUpdatedAt(LocalDateTime.now());
                     return collectionRepository.save(existingCollection);
                 })
-                .doOnSuccess(updated -> log.info("Business: Collection [{}] updated successfully", collectionId))
+                .doOnSuccess(_ -> log.info("Business: Collection [{}] updated successfully", collectionId))
                 .map(this::mapToModel);
     }
 
@@ -129,10 +135,10 @@ public class CollectionServiceImpl implements CollectionService {
                 .amount(entity.getAmount().doubleValue())
                 .currency(entity.getCurrency())
                 .status(com.example.demo.model.Collection.StatusEnum.fromValue(entity.getStatus()))
-                .createdAt(OffsetDateTime.from(entity.getCreatedAt()));
+                .createdAt(OffsetDateTime.of(entity.getCreatedAt(), ZoneOffset.UTC));
         
         if (entity.getUpdatedAt() != null) {
-            model.updatedAt(OffsetDateTime.from(entity.getUpdatedAt()));
+            model.updatedAt(OffsetDateTime.of(entity.getUpdatedAt(), ZoneOffset.UTC));
         }
         
         if (entity.getExchangeCurrency() != null) {

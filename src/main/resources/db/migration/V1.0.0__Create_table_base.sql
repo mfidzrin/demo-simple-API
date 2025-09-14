@@ -1,14 +1,6 @@
 -- V1.0.0 Create base tables for Finance Collections API
 -- This migration creates the collections table based on the OpenAPI specification
 
--- Create collections schema
-IF NOT EXISTS (SELECT *
-               FROM sys.schemas
-               WHERE name = 'demo')
-    BEGIN
-        EXEC ('CREATE SCHEMA demo');
-    END
-
 CREATE TABLE demo.collections
 (
     id                UNIQUEIDENTIFIER PRIMARY KEY                                                                   DEFAULT NEWID(),

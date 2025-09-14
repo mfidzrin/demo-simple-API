@@ -19,7 +19,7 @@ import java.util.UUID;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-@Table("collections")
+@Table(schema = "demo", name = "collections")
 public class Collection {
 
     @Id
